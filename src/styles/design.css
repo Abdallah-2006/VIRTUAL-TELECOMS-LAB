@@ -60,6 +60,11 @@ button:focus-visible, select:focus-visible, input:focus-visible,
 .ground-terminal circle:first-child { fill: var(--gray-0); stroke: var(--gray-0); }
 .ground-terminal .ground-center { fill: var(--gray-12); }
 
+/* remove this to display ground */
+.ground-terminal {
+  display: none;
+}
+
 /* jacks: black body, light ring + hole like the photo */
 .analog-jack .socket-rim, .digital-jack .socket-rim, .scope-input .socket-rim { fill: var(--jack); stroke: var(--jack); stroke-width: 0.3; }
 .analog-jack .socket-metal, .digital-jack .socket-metal, .scope-input .socket-metal { fill: var(--jack); stroke: var(--jack-ring); stroke-width: 0.3; }
