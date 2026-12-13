@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Activity, AudioLines, ChartNoAxesCombined, ChevronDown, Play, Radio, ScanLine, Square } from 'lucide-react';
+import { Activity, AudioLines, ChartNoAxesCombined, ChevronDown, Minus, Play, Plus, Radio, ScanLine, Square } from 'lucide-react';
 import type { Project, ScopeChannel, SignalBuffer, SimulationResult, SpectrumWindow } from '../types';
 import type { SpectrumBin } from '../engine/fft';
 import { calculateSpectrum } from '../engine/fft';
@@ -230,9 +230,25 @@ export function InstrumentDock({ project, result, onInstrumentChange, stale, run
   const displayResult = running ? result : heldResult;
   const outputs = displayResult?.outputs ?? EMPTY_OUTPUTS;
   const [spectrumSpan, setSpectrumSpan] = useState<number | 'auto'>('auto');
+  const [voltsStep, setVoltsStep] = useState(1);
   const channels = project.instruments.scopeChannels;
   const channelSignals = channels.map((channel) => outputs[channel.sourceKey] ?? null);
   const enabledSignals = channels.flatMap((channel, index) => channel.enabled && channelSignals[index] ? [channelSignals[index]!] : []);
+  const scaleIndex = (options: number[], value: number, change: number) => Math.max(0, Math.min(options.length - 1, options.indexOf(value) + change));
+  const adjustTimeScale = (change: number) => onInstrumentChange({ timePerDiv: timeOptions[scaleIndex(timeOptions, project.instruments.timePerDiv, change)] });
+  const adjustVoltsScale = (channel: ScopeChannel, change: number) => {
+    const next = Math.round((channel.voltsPerDiv + change * voltsStep) * 10_000) / 10_000;
+    setChannel(channel.id, { voltsPerDiv: Math.min(1000, Math.max(0.01, next)) });
+  };
+  const clippedChannels = useMemo(() => channels.map((channel, index) => {
+    const signal = channel.enabled ? channelSignals[index] : null;
+    if (!signal?.samples.length) return false;
+    let low = Infinity, high = -Infinity;
+    const stride = Math.max(1, Math.floor(signal.samples.length / 5000));
+    for (let i = 0; i < signal.samples.length; i += stride) { const value = signal.samples[i]; low = Math.min(low, value); high = Math.max(high, value); }
+    const scale = channel.voltsPerDiv;
+    return low < (-4 - channel.verticalPosition) * scale || high > (4 - channel.verticalPosition) * scale;
+  }), [channels, channelSignals]);
   // const measured = enabledSignals[0] ? measureSignal(enabledSignals[0]) : null;
   const activeSpectrumChannels = useMemo(() => channels.flatMap((channel, index) => channel.enabled && channelSignals[index] ? [{ id: channel.id, index, signal: channelSignals[index]! }] : []), [channels, outputs]);
   const spectrum = useSpectrum({ channels: activeSpectrumChannels, windowType: project.instruments.spectrumWindow, span: spectrumSpan });
@@ -257,7 +273,8 @@ export function InstrumentDock({ project, result, onInstrumentChange, stale, run
   return <section className="instrument-dock">
     <div className="instrument-panel oscilloscope-panel">
       <div className="instrument-head"><div className="instrument-title"><span className="instrument-icon scope-icon"><Activity size={15} /></span><div><span className="eyebrow">TIME DOMAIN / FOUR INDEPENDENT PROBES</span><h3>Oscilloscope <span className="instrument-model">4 CH · TWIN-TIMEBASE</span></h3></div></div><div className="scope-global-controls">
-        <label><span>TIME / DIV</span><select aria-label="Time per division" value={project.instruments.timePerDiv} onChange={(event) => onInstrumentChange({ timePerDiv: Number(event.target.value) })}>{timeOptions.map((value) => <option key={value} value={value}>{value < 0.001 ? `${Number((value * 1e6).toFixed(3))} µs` : `${Number((value * 1e3).toFixed(3))} ms`}</option>)}</select></label>
+        <label><span>TIME / DIV</span><div className="scale-control"><button type="button" aria-label="Decrease time per division" title="Faster time scale" disabled={scaleIndex(timeOptions, project.instruments.timePerDiv, -1) === scaleIndex(timeOptions, project.instruments.timePerDiv, 0)} onClick={() => adjustTimeScale(-1)}><Minus size={11} /></button><select aria-label="Time per division" value={project.instruments.timePerDiv} onChange={(event) => onInstrumentChange({ timePerDiv: Number(event.target.value) })}>{timeOptions.map((value) => <option key={value} value={value}>{value < 0.001 ? `${Number((value * 1e6).toFixed(3))} µs` : `${Number((value * 1e3).toFixed(3))} ms`}</option>)}</select><button type="button" aria-label="Increase time per division" title="Slower time scale" disabled={scaleIndex(timeOptions, project.instruments.timePerDiv, 1) === scaleIndex(timeOptions, project.instruments.timePerDiv, 0)} onClick={() => adjustTimeScale(1)}><Plus size={11} /></button></div></label>
+        <label className="vstep-label"><span>V STEP</span><select aria-label="Volts per division adjustment step" value={voltsStep} onChange={(event) => setVoltsStep(Number(event.target.value))}>{[0.1,0.25,0.5,1,2,5,10,20,50].map((value) => <option key={value} value={value}>{value} V</option>)}</select></label>
         <label><span>CAPTURE</span><select aria-label="Capture length" value={project.settings.sampleCount} onChange={(event) => onCaptureChange?.(Number(event.target.value))}>{captureOptions.map((value) => <option key={value} value={value}>{`${Number(((value / project.settings.sampleRate) * 1000).toFixed(2))} ms`}</option>)}</select></label>
         <label><span>H POS</span><input aria-label="Horizontal position" type="range" min="0" max={Math.max(0, project.settings.sampleCount / project.settings.sampleRate - project.instruments.timePerDiv * 10)} step={project.instruments.timePerDiv / 10} value={Math.min(project.instruments.timeOffset ?? 0, Math.max(0, project.settings.sampleCount / project.settings.sampleRate - project.instruments.timePerDiv * 10))} onChange={(event) => onInstrumentChange({ timeOffset: Number(event.target.value) })} /></label>
         <button className="scope-action" onClick={autoSetup}><ScanLine size={12} /> AUTO SETUP</button>
@@ -265,7 +282,7 @@ export function InstrumentDock({ project, result, onInstrumentChange, stale, run
       </div></div>
       <div className="scope-channel-controls">{channels.map((channel, index) => <div className={`scope-channel-control channel-${index + 1} ${channel.enabled ? 'enabled' : 'disabled'}`} key={channel.id}>
         <button className="channel-enable" onClick={() => setChannel(channel.id, { enabled: !channel.enabled })} aria-pressed={channel.enabled}><i style={{ '--channel-color': traceVars[index] } as React.CSSProperties} />{channel.id}</button>
-        <label><span>V/DIV</span><select aria-label={`${channel.id} volts per division`} value={channel.voltsPerDiv} onChange={(event) => setChannel(channel.id, { voltsPerDiv: Number(event.target.value) })}>{voltsOptions.map((value) => <option key={value} value={value}>{value} V</option>)}</select></label>
+        <label><span>V/DIV</span><div className="scale-control free-scale-control"><button type="button" aria-label={`Decrease ${channel.id} volts per division`} title={`Decrease by ${voltsStep} V/div`} disabled={channel.voltsPerDiv <= 0.01} onClick={() => adjustVoltsScale(channel, -1)}><Minus size={11} /></button><input aria-label={`${channel.id} volts per division`} type="number" min="0.01" max="1000" step={voltsStep} value={channel.voltsPerDiv} onChange={(event) => { const value = Number(event.target.value); if (Number.isFinite(value) && value >= 0.01 && value <= 1000) setChannel(channel.id, { voltsPerDiv: value }); }} /><button type="button" aria-label={`Increase ${channel.id} volts per division`} title={`Increase by ${voltsStep} V/div`} disabled={channel.voltsPerDiv >= 1000} onClick={() => adjustVoltsScale(channel, 1)}><Plus size={11} /></button></div></label>
         <label><span>POS</span><input aria-label={`${channel.id} vertical position`} type="range" min="-4" max="4" step="0.25" value={channel.verticalPosition} onChange={(event) => setChannel(channel.id, { verticalPosition: Number(event.target.value) })} /></label>
       </div>)}</div>
       <div className="scope-display-wrap"><div className="scope-y-axis"><span>+4 div</span><span>0 V</span><span>−4 div</span></div><div className="scope-display"><canvas className="instrument-canvas" ref={scopeRef} />{!enabledSignals.length && <div className="plot-empty"><ScanLine size={18} /><span>{stale ? 'Recalculating hardware outputs' : 'Connect EMONA outputs to CH1–CH4'}</span></div>}<div className="scope-time-label">{(project.instruments.timePerDiv * 10 * 1000).toFixed(3)} ms screen · {((project.settings.sampleCount / project.settings.sampleRate) * 1000).toFixed(3)} ms capture · {project.settings.sampleRate.toLocaleString()} Sa/s</div></div></div>
@@ -277,7 +294,7 @@ export function InstrumentDock({ project, result, onInstrumentChange, stale, run
         ['MEAN', measured ? `${measured.mean.toFixed(3)} V` : '—'],
       ].map(([label, value]) => <div className="measurement-cell" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
       </div> */}
-      <div className="scope-channel-legend">{channels.map((channel, index) => <span key={channel.id} className={channel.enabled ? '' : 'disabled'} style={{ '--channel-color': traceVars[index] } as React.CSSProperties}><i />{channel.id} · {channel.sourceKey ? outputLabel(channel.sourceKey, project) : 'NO PROBE'}</span>)}</div>
+      <div className="scope-channel-legend">{channels.map((channel, index) => <span key={channel.id} className={channel.enabled ? '' : 'disabled'} style={{ '--channel-color': traceVars[index] } as React.CSSProperties}><i />{channel.id} · {channel.sourceKey ? outputLabel(channel.sourceKey, project) : 'NO PROBE'}{clippedChannels[index] && <b className="scope-clip-badge" title="Trace exceeds the visible vertical range; increase V/DIV or reposition the channel">CLIP</b>}</span>)}</div>
     </div>
     <div className="instrument-panel spectrum-panel">
       <div className="instrument-head"><div className="instrument-title"><span className="instrument-icon spectrum-icon"><ChartNoAxesCombined size={15} /></span><div><span className="eyebrow">FREQUENCY DOMAIN / ACTIVE SCOPE CHANNELS</span><h3>Spectrum Analyzer</h3></div></div><div className="instrument-selectors"><label className="window-selector"><ChevronDown size={12} /><select aria-label="Spectrum span" value={spectrumSpan} onChange={(event) => setSpectrumSpan(event.target.value === 'auto' ? 'auto' : Number(event.target.value))}><option value="auto">Span: auto</option>{spanOptions.map((value) => <option key={value} value={value}>{`± ${frequencyLabel(value)}`}</option>)}</select></label><label className="window-selector"><ChevronDown size={12} /><select aria-label="FFT window" value={project.instruments.spectrumWindow} onChange={(event) => onInstrumentChange({ spectrumWindow: event.target.value as Project['instruments']['spectrumWindow'] })}><option value="hann">Hann window</option><option value="rectangular">Rectangular</option></select></label></div></div>

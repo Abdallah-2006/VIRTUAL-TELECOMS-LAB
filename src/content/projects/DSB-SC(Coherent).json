@@ -1,0 +1,364 @@
+{
+  "schemaVersion": 2,
+  "id": "e5ac4f18-2a34-475c-8c23-fdb77178713d",
+  "name": "DSB-SC · Coherent Demodulation",
+  "createdAt": "2026-12-13T19:42:11.792Z",
+  "updatedAt": "2026-12-13T19:45:24.432Z",
+  "settings": {
+    "sampleRate": 8000000,
+    "sampleCount": 131072,
+    "simulationSpeed": 1
+  },
+  "modules": [
+    {
+      "id": "top.adder",
+      "type": "adder.variable",
+      "x": 10,
+      "y": 15,
+      "parameters": {
+        "gainA": 1,
+        "gainB": 1
+      }
+    },
+    {
+      "id": "top.multiplier.upper",
+      "type": "multiplier.four",
+      "x": 55.24,
+      "y": 15,
+      "parameters": {}
+    },
+    {
+      "id": "top.multiplier.lower",
+      "type": "multiplier.two",
+      "x": 55.24,
+      "y": 68,
+      "parameters": {}
+    },
+    {
+      "id": "top.twinPulse",
+      "type": "pulse.twin",
+      "x": 100.48,
+      "y": 15,
+      "parameters": {
+        "widthUs": 20,
+        "delayUs": 100
+      }
+    },
+    {
+      "id": "top.analogSwitch",
+      "type": "switch.dual",
+      "x": 145.72,
+      "y": 15,
+      "parameters": {}
+    },
+    {
+      "id": "top.noise",
+      "type": "source.noise",
+      "x": 189.4,
+      "y": 15,
+      "parameters": {}
+    },
+    {
+      "id": "top.buffer",
+      "type": "utility.buffer",
+      "x": 189.4,
+      "y": 68,
+      "parameters": {
+        "gain": 1
+      }
+    },
+    {
+      "id": "top.channel.bpf",
+      "type": "filter.channelBpf",
+      "x": 234.64000000000001,
+      "y": 15,
+      "parameters": {}
+    },
+    {
+      "id": "top.channel.baseband",
+      "type": "filter.baseband",
+      "x": 234.64000000000001,
+      "y": 50,
+      "parameters": {}
+    },
+    {
+      "id": "top.channel.adder",
+      "type": "adder.channel",
+      "x": 234.64000000000001,
+      "y": 84,
+      "parameters": {}
+    },
+    {
+      "id": "top.phaseShifter",
+      "type": "phase.shifter",
+      "x": 279.88,
+      "y": 15,
+      "parameters": {
+        "phaseDegrees": 90,
+        "invert": "normal"
+      }
+    },
+    {
+      "id": "top.comparator",
+      "type": "utility.comparator",
+      "x": 325.12,
+      "y": 15,
+      "parameters": {}
+    },
+    {
+      "id": "top.rectifier",
+      "type": "utility.rectifier",
+      "x": 325.12,
+      "y": 41.5,
+      "parameters": {}
+    },
+    {
+      "id": "top.utilities.diodeRc",
+      "type": "filter.diodeRc",
+      "x": 325.12,
+      "y": 68,
+      "parameters": {}
+    },
+    {
+      "id": "top.utilities.rc",
+      "type": "filter.rc",
+      "x": 325.12,
+      "y": 94.5,
+      "parameters": {}
+    },
+    {
+      "id": "top.tunableLpf",
+      "type": "filter.tunable",
+      "x": 370.36,
+      "y": 15,
+      "parameters": {
+        "cutoffHz": 6000,
+        "gain": 1
+      }
+    },
+    {
+      "id": "bottom.variableDcv",
+      "type": "source.variableDc",
+      "x": 10,
+      "y": 132,
+      "parameters": {
+        "voltage": 0
+      }
+    },
+    {
+      "id": "bottom.speech",
+      "type": "source.speech",
+      "x": 10,
+      "y": 162,
+      "parameters": {}
+    },
+    {
+      "id": "bottom.exor",
+      "type": "digital.xor",
+      "x": 10,
+      "y": 190,
+      "parameters": {}
+    },
+    {
+      "id": "bottom.vco",
+      "type": "vco",
+      "x": 55.24,
+      "y": 132,
+      "parameters": {
+        "frequencyControl": 0.5,
+        "gain": 1,
+        "range": "low"
+      }
+    },
+    {
+      "id": "bottom.sequence",
+      "type": "sequence.lineCode",
+      "x": 100.48,
+      "y": 132,
+      "parameters": {
+        "lineCode": "nrz-l"
+      }
+    },
+    {
+      "id": "bottom.divider",
+      "type": "divider",
+      "x": 100.48,
+      "y": 193,
+      "parameters": {
+        "ratio": "2"
+      }
+    },
+    {
+      "id": "bottom.pcmEncoder",
+      "type": "pcm.encoder",
+      "x": 145.72,
+      "y": 132,
+      "parameters": {
+        "mode": "pcm"
+      }
+    },
+    {
+      "id": "bottom.masterSignals",
+      "type": "source.masterSignals",
+      "x": 189.4,
+      "y": 132,
+      "parameters": {}
+    },
+    {
+      "id": "bottom.multiplier",
+      "type": "multiplier.two",
+      "x": 234.64000000000001,
+      "y": 132,
+      "parameters": {}
+    },
+    {
+      "id": "bottom.serialToParallel",
+      "type": "serial.parallel",
+      "x": 234.64000000000001,
+      "y": 177,
+      "parameters": {}
+    },
+    {
+      "id": "bottom.pcmDecoder",
+      "type": "pcm.decoder",
+      "x": 279.88,
+      "y": 132,
+      "parameters": {}
+    }
+  ],
+  "connections": [
+    {
+      "id": "9ba49840-1c56-40c1-8d04-2f141eede071",
+      "sourceModuleId": "bottom.masterSignals",
+      "sourcePort": "100kHz_COS",
+      "targetModuleId": "top.multiplier.lower",
+      "targetPort": "X_DC",
+      "sourceSocketId": "bottom.masterSignals.100kHz_COS",
+      "targetSocketId": "top.multiplier.lower.X_DC",
+      "color": "red",
+      "routing": [],
+      "state": "active"
+    },
+    {
+      "id": "9a5523cf-f688-4e5e-b208-d5a708a37d2d",
+      "sourceModuleId": "bottom.masterSignals",
+      "sourcePort": "2kHz_SINE",
+      "targetModuleId": "top.multiplier.lower",
+      "targetPort": "Y_DC",
+      "sourceSocketId": "bottom.masterSignals.2kHz_SINE",
+      "targetSocketId": "top.multiplier.lower.Y_DC",
+      "color": "red",
+      "routing": [],
+      "state": "active"
+    },
+    {
+      "id": "82792e72-9213-4d7b-9cc2-ef92b69a70ef",
+      "sourceModuleId": "top.multiplier.lower",
+      "sourcePort": "kXY",
+      "targetModuleId": "scope.CH1",
+      "targetPort": "IN",
+      "sourceSocketId": "top.multiplier.lower.kXY",
+      "targetSocketId": "scope.CH1.IN",
+      "color": "red",
+      "routing": [],
+      "state": "active"
+    },
+    {
+      "id": "edf6f5e0-da6f-422b-ab2a-b465a4cf8a4e",
+      "sourceModuleId": "top.multiplier.lower",
+      "sourcePort": "kXY",
+      "targetModuleId": "bottom.multiplier",
+      "targetPort": "X_DC",
+      "sourceSocketId": "top.multiplier.lower.kXY",
+      "targetSocketId": "bottom.multiplier.X_DC",
+      "color": "blue",
+      "routing": [],
+      "state": "active"
+    },
+    {
+      "id": "f6d9d624-22c7-4ff1-9697-f7c5a21ea469",
+      "sourceModuleId": "bottom.masterSignals",
+      "sourcePort": "100kHz_COS",
+      "targetModuleId": "bottom.multiplier",
+      "targetPort": "Y_DC",
+      "sourceSocketId": "bottom.masterSignals.100kHz_COS",
+      "targetSocketId": "bottom.multiplier.Y_DC",
+      "color": "blue",
+      "routing": [],
+      "state": "active"
+    },
+    {
+      "id": "7067cacb-0965-47f6-8728-26126541e842",
+      "sourceModuleId": "bottom.multiplier",
+      "sourcePort": "kXY",
+      "targetModuleId": "top.utilities.rc",
+      "targetPort": "IN",
+      "sourceSocketId": "bottom.multiplier.kXY",
+      "targetSocketId": "top.utilities.rc.IN",
+      "color": "blue",
+      "routing": [],
+      "state": "active"
+    },
+    {
+      "id": "3852b23a-13f6-4eda-b106-8c745129244b",
+      "sourceModuleId": "top.utilities.rc",
+      "sourcePort": "OUT",
+      "targetModuleId": "scope.CH2",
+      "targetPort": "IN",
+      "sourceSocketId": "top.utilities.rc.OUT",
+      "targetSocketId": "scope.CH2.IN",
+      "color": "blue",
+      "routing": [],
+      "state": "active"
+    }
+  ],
+  "instruments": {
+    "scopeChannels": [
+      {
+        "id": "CH1",
+        "enabled": true,
+        "sourceKey": "top.multiplier.lower:kXY",
+        "voltsPerDiv": 1,
+        "verticalPosition": 0
+      },
+      {
+        "id": "CH2",
+        "enabled": true,
+        "sourceKey": "top.utilities.rc:OUT",
+        "voltsPerDiv": 1,
+        "verticalPosition": 0
+      },
+      {
+        "id": "CH3",
+        "enabled": true,
+        "sourceKey": "",
+        "voltsPerDiv": 1,
+        "verticalPosition": 0
+      },
+      {
+        "id": "CH4",
+        "enabled": true,
+        "sourceKey": "",
+        "voltsPerDiv": 1,
+        "verticalPosition": 0
+      }
+    ],
+    "spectrumSource": "bottom.masterSignals:100kHz_SINE",
+    "spectrumWindow": "hann",
+    "timePerDiv": 0.0002,
+    "triggerSource": "CH1",
+    "triggerLevel": 0,
+    "triggerMode": "auto",
+    "running": true
+  },
+  "experiment": {
+    "id": null,
+    "mode": "free",
+    "step": 0
+  },
+  "view": {
+    "zoom": 1,
+    "panX": 0,
+    "panY": 0
+  }
+}

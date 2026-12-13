@@ -27,7 +27,7 @@ export function createProject(name = 'ETT-101 · Untitled Experiment'): Project 
       scopeChannels: scopeIds.map((id) => ({
         id, enabled: true,
         sourceKey: '',
-        voltsPerDiv: 1, verticalPosition: 0,
+        voltsPerDiv: 2, verticalPosition: 0,
       })),
       spectrumSource: outputKey('bottom.masterSignals', '100kHz_SINE'), spectrumWindow: 'hann', timePerDiv: 0.0002,
       triggerSource: 'CH1', triggerLevel: 0, triggerMode: 'auto', running: true,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDownToLine, ArrowUpFromLine, AudioLines, FilePlus2, FolderOpen, Mic, MicOff, Play, Redo2, Save, Square, Undo2, X } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, AudioLines, BookOpen, FilePlus2, FolderOpen, Mic, MicOff, Play, Redo2, Save, Square, Undo2, X } from 'lucide-react';
 import { Analytics } from '@vercel/analytics/react';
 import type { CableColor, CablePoint, Project, SimulationResult } from '../types';
 import { createProject, validateImportedProject } from '../project/projectFormat';
@@ -10,6 +10,8 @@ import { validateConnection } from '../engine/graph';
 import { outputKey, socketId } from '../types';
 import { HardwareBoard } from '../hardware/HardwareBoard';
 import { InstrumentDock } from '../instruments/InstrumentDock';
+import { LabSheets } from './LabSheets';
+import { referenceProjects } from '../content/projectCatalog';
 type NoticeTone = 'info' | 'success' | 'error';
 
 interface SimulationSnapshot { result: SimulationResult; signature: string; completedAt: Date }
@@ -19,6 +21,7 @@ const createId = () => globalThis.crypto?.randomUUID?.() ?? `c-${Date.now()}-${M
 
 export function App() {
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [labSheetsOpen, setLabSheetsOpen] = useState(false);
   const [project, setProject] = useState<Project>(() => createProject('ETT-101 · Free Lab'));
   const [history, setHistory] = useState<{ past: Project[]; future: Project[] }>({ past: [], future: [] });
   const historyRef = useRef(history);
@@ -280,6 +283,10 @@ export function App() {
     draft.instruments = { ...draft.instruments, ...patch };
   }), [commit]);
 
+  const setExperiment = useCallback((id: string | null, step: number) => commit((draft) => {
+    draft.experiment = { id, step, mode: id ? 'guided' : 'free' };
+  }), [commit]);
+
   const changeCapture = useCallback((sampleCount: number) => commit((draft) => {
     draft.settings = { ...draft.settings, sampleCount };
     draft.instruments = { ...draft.instruments, timeOffset: 0 };
@@ -335,7 +342,15 @@ export function App() {
   }, [undo, redo, selectedConnectionId, removeConnection]);
 
   const saveCurrent = async () => {
-    try { await saveProject(projectRef.current); showNotice(`“${projectRef.current.name}” saved to this browser.`, 'success'); }
+    const current = projectRef.current;
+    const enteredName = window.prompt('Name this project (1–120 characters):', current.name);
+    if (enteredName === null) return;
+    const name = enteredName.trim();
+    if (!name || name.length > 120) { showNotice('Project name must contain 1–120 characters.', 'error'); return; }
+    const namedProject = { ...current, name, updatedAt: new Date().toISOString() };
+    projectRef.current = namedProject;
+    setProject(namedProject);
+    try { await saveProject(namedProject); showNotice(`“${name}” saved to this browser.`, 'success'); }
     catch (error) { showNotice(error instanceof Error ? error.message : 'Project could not be saved.', 'error'); }
   };
   const openBrowser = async () => {
@@ -345,6 +360,12 @@ export function App() {
   const openSavedProject = (saved: Project) => {
     try { replaceProject(validateImportedProject(saved)); setProjectBrowserOpen(false); showNotice(`Opened “${saved.name}” from local storage.`, 'success'); }
     catch (error) { showNotice(error instanceof Error ? error.message : 'Saved circuit has invalid hardware data.', 'error'); }
+  };
+  const openReferenceProject = (reference: Project) => {
+    try {
+      const copy = validateImportedProject({ ...cloneProject(reference), id: createId(), name: `${reference.name} (copy)`, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+      replaceProject(copy); setProjectBrowserOpen(false); showNotice(`Opened a new copy of “${reference.name}”.`, 'success');
+    } catch (error) { showNotice(error instanceof Error ? error.message : 'Reference project has invalid hardware data.', 'error'); }
   };
   const createNewProject = () => {
     if (!window.confirm('Clear patch leads and return every module control and scope probe to defaults? Unsaved circuit edits will be replaced.')) return;
@@ -426,6 +447,13 @@ export function App() {
       <button className={`run-button ${simulationBusy && !project.instruments.running ? 'running' : ''} ${project.instruments.running ? 'is-stop' : ''}`} disabled={simulationBusy && !project.instruments.running} onClick={project.instruments.running ? toggleScopeRunning : runSimulation}>{project.instruments.running ? <Square size={13} fill="currentColor" /> : simulationBusy ? <span className="run-spinner" /> : <Play size={14} fill="currentColor" />}<span>{project.instruments.running ? 'STOP' : simulationBusy ? 'SOLVING' : 'SOLVE'}</span></button>
     </header>
 
+    <nav className="lab-tabs" aria-label="Workspace tabs">
+      <button className="lab-tab active" type="button"><AudioLines size={14} /><span>Lab bench</span></button>
+      <button className={`lab-tab ${projectBrowserOpen ? 'selected' : ''}`} type="button" onClick={() => void openBrowser()}><FolderOpen size={14} /><span>Projects</span></button>
+      <button className={`lab-tab ${labSheetsOpen ? 'selected' : ''}`} type="button" onClick={() => setLabSheetsOpen(true)}><BookOpen size={14} /><span>Lab Sheets</span>{project.experiment.id && <i className="tab-progress-dot" />}</button>
+      <span className="lab-tab-caption">ETT-101 · INTERACTIVE COMMUNICATIONS LAB</span>
+    </nav>
+
     <main className="lab-main hardware-main">
       <HardwareBoard project={project} result={simulation?.result ?? null} moduleErrors={moduleErrors} selectedConnectionId={selectedConnectionId} selectedModuleId={selectedModuleId} onConnect={connectModules} onSelectConnection={setSelectedConnectionId} onDeleteConnection={removeConnection} onClearConnections={clearConnections} onConnectionColor={changeCableColor} onCableRoute={changeCableRoute} onResetCableRoute={resetCableRoute} onParameter={updateParameter} onSelectModule={setSelectedModuleId} onMessage={showNotice} />
       <div className="instrument-heading"><div><span className="eyebrow"></span><h2>FOUR-CHANNEL OSCILLOSCOPE</h2></div><div className="instrument-run-state"><AudioLines size={14} /><span>{microphoneEnabled ? 'LIVE MIC AVAILABLE' : 'MIC DISCONNECTED'}</span></div></div>
@@ -433,19 +461,20 @@ export function App() {
       <footer className="statusbar"><div className="status-left"><span className="status-copy">© 2026 Abdalla Abdelmagid</span><span className="status-sep" /><span className="status-meta">EMONA KIT SIMULATOR</span></div><div className="status-right"><a className="status-contact" href="https://lnk.bio/abdalla_abdelmagid" target="_blank" rel="noopener noreferrer">Contact Me</a></div></footer>
       </main>
     {notice && <div className={`app-toast ${notice.tone}`} role="status"><span className="toast-mark">{notice.tone === 'error' ? '!' : notice.tone === 'success' ? '✓' : 'i'}</span><span>{notice.text}</span><button onClick={() => { if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current); noticeTimerRef.current = null; setNotice(null); }} aria-label="Dismiss message"><X size={14} /></button></div>}
-    {projectBrowserOpen && <ProjectBrowser projects={projectList} onClose={() => setProjectBrowserOpen(false)} onOpen={openSavedProject} onDelete={async (id) => { await deleteProject(id); setProjectList(await listProjects()); }} />}
+    <LabSheets project={project} open={labSheetsOpen} onClose={() => setLabSheetsOpen(false)} onExperiment={setExperiment} />
+    {projectBrowserOpen && <ProjectBrowser projects={projectList} references={referenceProjects} onClose={() => setProjectBrowserOpen(false)} onOpen={openSavedProject} onOpenReference={openReferenceProject} onDelete={async (id) => { await deleteProject(id); setProjectList(await listProjects()); }} />}
     {/* help & contact */}
     <><button className="help-tab" title="Student Guide & Support" onClick={() => setAboutOpen(true)}><AudioLines size={15} /> HELP &amp; SUPPORT</button>{aboutOpen && (<div className="modal-scrim" onClick={() => setAboutOpen(false)}><div className="project-modal" onClick={(e) => e.stopPropagation()}><div className="modal-header"><div><span className="eyebrow">SIMULATOR STUDENT GUIDE | VIRTUAL TELECOMS LAB</span><h2>ETT-101 Simulator Guide &amp; Issue Support</h2></div><button className="icon-button" aria-label="Close" onClick={() => setAboutOpen(false)}>✕</button></div><div className="saved-project-list"><div className="saved-project" style={{ gridTemplateColumns: '1fr' }}><div className="saved-project-meta"><strong>1. Basics &amp; Screen Controls</strong><span>Drag OUT to IN sockets (multi-fanout supported, compatible jacks highlight), adjust knobs/switches, wire CH1–CH4, press Run/Single, and tune Auto Setup, V/DIV, TIME/DIV, POS, H POS, CAPTURE, and Spectrum peaks.</span></div></div><div className="saved-project" style={{ gridTemplateColumns: '1fr' }}><div className="saved-project-meta"><strong>2. Troubleshooting &amp; Key Notes</strong><span>Blank screen: Run + wire channel + Auto Setup. Red module: connect missing input. Unstable/NO TRIG: adjust Trigger level/source or Auto. Scaling: V/DIV. Notes: Adder inverts polarity; 2kHz SINE is intentionally 2.083kHz; VCO GAIN sets modulation sensitivity; Speech needs mic permission.</span></div></div><div className="saved-project" style={{ gridTemplateColumns: '1fr' }}><div className="saved-project-meta"><strong>3. Quick Try &amp; Lab Book</strong><span>Wire 2kHz SINE (Master Signals) to CH1, press Run, vary TIME/DIV &amp; V/DIV, then patch to Buffer and raise Gain until clipping before following your lab manual step by step.</span></div></div><div className="saved-project" style={{ gridTemplateColumns: '1fr auto', borderBottom: 0 }}><div className="saved-project-meta"><strong>Simulator issue or bug?</strong><span>Contact the developer directly on Telegram (@VirtualTelecomsLab_bot) to report any simulator issue and get it fixed.</span></div><a className="open-project-button" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none', background: '#b3362d', borderColor: '#b3362d', color: '#ffffff' }} href="https://t.me/VirtualTelecomsLab_bot?start=bug_report" target="_blank" rel="noopener noreferrer">REPORT ISSUE</a></div></div><div className="modal-footer"><span>© 2026 Abdalla Abdelmagid</span><button className="subtle-button" onClick={() => setAboutOpen(false)}>CLOSE</button></div></div></div>)}</>
     <Analytics />
   </div>;
 }
 
-function ProjectBrowser({ projects, onClose, onOpen, onDelete }: { projects: Project[]; onClose: () => void; onOpen: (project: Project) => void; onDelete: (id: string) => Promise<void> }) {
+function ProjectBrowser({ projects, references, onClose, onOpen, onOpenReference, onDelete }: { projects: Project[]; references: Project[]; onClose: () => void; onOpen: (project: Project) => void; onOpenReference: (project: Project) => void; onDelete: (id: string) => Promise<void> }) {
   const [saved, setSaved] = useState(projects);
   const handleDelete = async (project: Project) => {
     if (!window.confirm(`Delete saved project “${project.name}” from this browser?`)) return;
     try { await onDelete(project.id); setSaved((current) => current.filter((item) => item.id !== project.id)); }
     catch { /* The next browser open reports storage errors. */ }
   };
-  return <div className="modal-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><div className="project-modal"><div className="modal-header"><div><span className="eyebrow">LOCAL INDEXEDDB / PHYSICAL PANEL PROJECTS</span><h2>Open circuit</h2></div><button className="icon-button" onClick={onClose}><X size={17} /></button></div>{saved.length ? <div className="saved-project-list">{saved.map((item) => <div className="saved-project" key={item.id}><div className="saved-project-mark"><AudioLines size={18} /></div><div className="saved-project-meta"><strong>{item.name}</strong><span>{item.connections.length} leads · {item.settings.sampleRate.toLocaleString()} Sa/s</span><small>Updated {new Date(item.updatedAt).toLocaleString()}</small></div><button className="open-project-button" onClick={() => onOpen(item)}>OPEN</button><button className="icon-button delete-project-button" title={`Delete ${item.name}`} onClick={() => void handleDelete(item)}><X size={14} /></button></div>)}</div> : <div className="no-saved-projects"><FolderOpen size={26} /><strong>No saved circuits yet</strong><span>Save a physical trainer patching configuration to keep its cables, controls and scope probes on this device.</span></div>}<div className="modal-footer"><span>PROJECTS STAY IN THIS BROWSER</span><button className="subtle-button" onClick={onClose}>CLOSE</button></div></div></div>;
+  return <div className="modal-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><div className="project-modal"><div className="modal-header"><div><span className="eyebrow">YOUR BROWSER / PROJECT LIBRARY</span><h2>Projects</h2></div><button className="icon-button" onClick={onClose}><X size={17} /></button></div><div className="saved-project-list">{saved.length ? <><h3 className="eyebrow">SAVED IN THIS BROWSER</h3>{saved.map((item) => <div className="saved-project" key={item.id}><div className="saved-project-mark"><AudioLines size={18} /></div><div className="saved-project-meta"><strong>{item.name}</strong><span>{item.connections.length} leads · {item.settings.sampleRate.toLocaleString()} Sa/s</span><small>Updated {new Date(item.updatedAt).toLocaleString()}</small></div><button className="open-project-button" onClick={() => onOpen(item)}>OPEN</button><button className="icon-button delete-project-button" title={`Delete ${item.name}`} onClick={() => void handleDelete(item)}><X size={14} /></button></div>)}</> : <div className="no-saved-projects"><FolderOpen size={26} /><strong>No saved projects yet</strong><span>Use Save to name and keep a circuit in this browser.</span></div>}{references.length > 0 && <><h3 className="eyebrow" style={{ marginTop: 24 }}>REFERENCE PROJECTS</h3>{references.map((item, index) => <div className="saved-project" key={`${item.id}-${index}`}><div className="saved-project-mark"><AudioLines size={18} /></div><div className="saved-project-meta"><strong>{item.name}</strong><span>{item.connections.length} leads · {item.settings.sampleRate.toLocaleString()} Sa/s</span><small>Bundled JSON reference · original file unchanged</small></div><button className="open-project-button" onClick={() => onOpenReference(item)}>OPEN COPY</button></div>)}</>}</div><div className="modal-footer"><span>PROJECTS STAY IN THIS BROWSER</span><button className="subtle-button" onClick={onClose}>CLOSE</button></div></div></div>;
 }

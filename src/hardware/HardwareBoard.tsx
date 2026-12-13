@@ -388,8 +388,6 @@ export function HardwareBoard({
         {[[8.128,8.8],[417.472,8.8],[8.128,223.2],[417.472,223.2]].map(([x,y], index) => <g className="chassis-screw" key={index} transform={`translate(${x} ${y})`}><circle r="1.5" /><path d="M-0.8 0 H0.8" /></g>)}
         {BAYS.map((bay) => <g className={`panel-bay bay-${bay.row}`} key={bay.id}><rect x={bay.x} y={bay.y} width={bay.width} height={bay.height} /><text className="bay-label" x={bay.x + bay.width / 2} y={bay.y + 2.5} textAnchor="middle">{bay.label}</text></g>)}
         <rect className="expansion-inset" x="328.24" y="141" width="79.56" height="73" />
-        <text className="expansion-mark" x="367.62" y="153.5" textAnchor="middle">EXPANSION</text>
-        <rect className="expansion-slot" x="337.6" y="158" width="60.84" height="10" />
         <line className="ground-rail" x1="11.56" y1="126.5" x2="414.04" y2="126.5" />
         {GROUND_SOCKETS.map((ground) => <GroundTerminal key={ground.id} {...ground} onClick={() => onMessage(`${ground.id}: common ground reference; it is not a signal-processing port.`, 'info')} />)}
         <ScopeInputLayer project={project} pending={pending} />
