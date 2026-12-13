@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
-  "id": "1cd3eef7-5d4f-4d56-9474-43ccddf0c51d",
+  "id": "b417ac24-f6e2-415c-97a8-3b7c39bd9c29",
   "name": "FM · Frequency Modulation",
-  "createdAt": "2026-11-30T11:30:19.981Z",
-  "updatedAt": "2026-12-13T20:34:20.096Z",
+  "createdAt": "2026-12-13T22:14:47.999Z",
+  "updatedAt": "2026-12-13T22:16:36.388Z",
   "settings": {
     "sampleRate": 8000000,
     "sampleCount": 131072,
@@ -40,8 +40,8 @@
       "x": 100.48,
       "y": 15,
       "parameters": {
-        "widthUs": 5,
-        "delayUs": 100
+        "widthUs": 17,
+        "delayUs": 72
       }
     },
     {
@@ -228,18 +228,6 @@
   ],
   "connections": [
     {
-      "id": "f1d90ed9-5710-4a80-94da-0540f042c27d",
-      "sourceModuleId": "bottom.masterSignals",
-      "sourcePort": "2kHz_SINE",
-      "targetModuleId": "bottom.vco",
-      "targetPort": "VCO_INPUT",
-      "sourceSocketId": "bottom.masterSignals.2kHz_SINE",
-      "targetSocketId": "bottom.vco.VCO_INPUT",
-      "color": "blue",
-      "routing": [],
-      "state": "active"
-    },
-    {
       "id": "5f0a2b3d-50e0-416a-b518-07f3169db0a1",
       "sourceModuleId": "bottom.vco",
       "sourcePort": "SINE",
@@ -322,6 +310,18 @@
       "color": "red",
       "routing": [],
       "state": "active"
+    },
+    {
+      "id": "30eaef5c-a765-41f6-ae6a-dd4e36b3b55f",
+      "sourceModuleId": "bottom.masterSignals",
+      "sourcePort": "2kHz_SINE",
+      "targetModuleId": "bottom.vco",
+      "targetPort": "VCO_INPUT",
+      "sourceSocketId": "bottom.masterSignals.2kHz_SINE",
+      "targetSocketId": "bottom.vco.VCO_INPUT",
+      "color": "red",
+      "routing": [],
+      "state": "active"
     }
   ],
   "instruments": {
@@ -338,7 +338,7 @@
         "enabled": true,
         "sourceKey": "top.tunableLpf:OUT",
         "voltsPerDiv": 0.2,
-        "verticalPosition": 0
+        "verticalPosition": -2.25
       },
       {
         "id": "CH3",
@@ -362,7 +362,7 @@
     "triggerLevel": 0,
     "triggerMode": "auto",
     "running": false,
-    "timeOffset": 0
+    "timeOffset": 0.005
   },
   "experiment": {
     "id": null,
